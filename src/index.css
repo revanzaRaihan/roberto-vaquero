@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Dafora';
+  src:
+    url('/fonts/Dafora.otf') format('opentype'),
+    url('/fonts/Dafora.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vortigra';
+  src: url('/fonts/Vortigra.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-canvas: #060606;
+  --color-cobalt: #0448AD;
+  --color-ink: #fafafa;
+  --color-accent: #FAF293;
+
+  --font-header: 'Dafora', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-display: 'Vortigra', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-dafora: 'Dafora', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-vortigra: 'Vortigra', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@keyframes hairlineFlow {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hairlinePulse {
+  0%,
+  100% {
+    opacity: 0.88;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.statement-hairlines {
+  animation: hairlinePulse 10s ease-in-out infinite;
+}
+
+.statement-hairline-glow {
+  stroke-dasharray: 22 78;
+  animation: hairlineFlow 9s linear infinite;
+}
+
+.statement-hairline-glow-reverse {
+  stroke-dasharray: 18 82;
+  animation: hairlineFlow 12s linear infinite reverse;
+}
+
+.page-hairline-glow {
+  stroke-dasharray: 14 86;
+  animation: hairlineFlow 15s linear infinite;
+}
+
+.page-hairline-glow-reverse {
+  stroke-dasharray: 12 88;
+  animation: hairlineFlow 19s linear infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statement-hairlines,
+  .statement-hairline-glow,
+  .statement-hairline-glow-reverse,
+  .page-hairline-glow,
+  .page-hairline-glow-reverse {
+    animation: none;
+  }
+}
