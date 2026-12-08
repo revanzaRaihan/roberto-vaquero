@@ -36,9 +36,9 @@ const AMP_FLICKER_DELAYS = [
 ] as const;
 
 const ROW_HEIGHT_CLASSES: Record<GalleryItem['row'], string> = {
-  1: 'h-44 sm:h-52 md:h-64 lg:h-80',
-  2: 'h-52 sm:h-64 md:h-72 lg:h-96',
-  3: 'h-28 sm:h-36 md:h-44 lg:h-52',
+  1: 'h-40 sm:h-52 md:h-64 lg:h-80',
+  2: 'h-40 sm:h-64 md:h-72 lg:h-96',
+  3: 'h-40 sm:h-36 md:h-44 lg:h-52',
 };
 
 const FOOTER_SOCIAL_STEPS = [
@@ -202,7 +202,7 @@ function HeroWingCard({
             }
       }
       transition={{ duration: 0.78, delay: 0.16, ease: EXPO_OUT }}
-      className={`absolute bottom-[3.2%] z-10 w-[57.8%] origin-center cursor-pointer rounded-[1.1vw] border-b-[2.5px] sm:border-b-[3.5px] border-ink bg-cobalt pt-[0.9vw] px-[0.9vw] pb-0 select-none brightness-[0.9] transition-opacity hover:opacity-95 ${positionClass}`}
+      className={`hidden sm:block absolute bottom-[3.2%] z-10 w-[57.8%] origin-center cursor-pointer rounded-[1.1vw] border-b-[2.5px] sm:border-b-[3.5px] border-ink bg-cobalt pt-[0.9vw] px-[0.9vw] pb-0 select-none brightness-[0.9] transition-opacity hover:opacity-95 ${positionClass}`}
     >
       <div className="relative aspect-[16/10.3] w-full overflow-hidden rounded-[0.85vw] bg-[#0a0c16]">
         {!heroMissing ? (
@@ -269,7 +269,9 @@ function GalleryCell({
         delay: AMP_FLICKER_DELAYS[index] ?? 0,
         times: [0, 0.2, 0.4, 0.65, 0.82, 1],
       }}
-      className={`group relative w-full cursor-pointer overflow-hidden bg-[#0e1017] ${ROW_HEIGHT_CLASSES[item.row]}`}
+      className={`group relative w-full cursor-pointer overflow-hidden bg-[#0e1017] ${
+        ROW_HEIGHT_CLASSES[item.row]
+      } ${index === 8 ? 'hidden sm:block' : ''}`}
     >
       {!imageMissing ? (
         <div className="h-full w-full transform-gpu transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.04]">
@@ -292,10 +294,10 @@ function GalleryCell({
         />
       )}
 
-      {/* Pure GPU-composited dim scrim (replaces filter: brightness) */}
+      {/* Pure GPU-composited dim scrim (hover-capable devices only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-black/45 transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-0"
+        className="pointer-events-none absolute inset-0 bg-black/15 [@media(hover:hover)]:bg-black/45 transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-0"
       />
 
       <div
@@ -304,7 +306,7 @@ function GalleryCell({
       />
 
       <figcaption
-        className={`pointer-events-none absolute bottom-1.5 sm:bottom-2.5 flex items-center gap-1 font-vortigra text-[11px] sm:text-sm md:text-[15px] leading-none tracking-wide text-ink/75 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-ink ${
+        className={`pointer-events-none absolute bottom-1.5 sm:bottom-2.5 flex items-center gap-1 font-vortigra text-[11px] sm:text-sm md:text-[15px] leading-none tracking-wide text-ink/85 [@media(hover:hover)]:text-ink/75 select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-ink ${
           item.labelAlign === 'left' ? 'left-2 sm:left-3' : 'right-2 sm:right-3'
         }`}
       >
@@ -333,7 +335,6 @@ export function Home() {
   const galleryRef = useRef<HTMLElement | null>(null);
   const footerRef = useRef<HTMLElement | null>(null);
 
-  // Subtle GPU-only parallax tracks (disabled automatically when reduced motion is preferred)
   const { scrollYProgress: heroProgress } = useScroll({
     target: heroSectionRef,
     offset: ['start start', 'end start'],
@@ -530,6 +531,13 @@ export function Home() {
   const rightStatementLines = EDITORIAL_STATEMENT.rightLines.map(splitTokensIntoWords);
   const leftWordCount = leftStatementLines.reduce((sum, line) => sum + line.length, 0);
 
+  const mobileStatementLines = [
+    [...leftStatementLines[0], ...leftStatementLines[1]],
+    [...rightStatementLines[0], ...rightStatementLines[1]],
+    rightStatementLines[2],
+  ];
+
+  let runningMobileIdx = 0;
   let runningLeftIdx = 0;
   let runningRightIdx = leftWordCount;
 
@@ -585,32 +593,37 @@ export function Home() {
       </motion.div>
 
       <div className="relative z-10 w-full">
-        {/* 1. Top Header (Dafora) */}
+        {/* 1. Sticky Top Header (Dafora) */}
         <motion.header
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EXPO_OUT }}
-          className="flex w-full justify-center pt-6 pb-5 sm:pt-9 sm:pb-8 md:pt-11 md:pb-10"
+          className="sticky top-0 z-40 flex w-full justify-center bg-canvas py-2.5 sm:py-3 md:py-3.5"
         >
-          <h1
-            aria-label="Roberto Vaquero"
-            className="font-dafora inline-flex flex-col items-start text-[1.75rem] sm:text-[2.2rem] md:text-[2.45rem] font-normal tracking-[-0.01em] text-ink select-none"
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            aria-label="Roberto Vaquero — back to top"
+            className="font-dafora inline-flex flex-col items-start text-[1.15rem] sm:text-[1.35rem] md:text-[1.5rem] font-normal tracking-[-0.01em] text-ink select-none transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
           >
             <span className="leading-[0.85]">{HERO_RELEASE.artistFirst}</span>
             <span className="leading-[0.85] pl-[1.73em] -mt-[0.05em]">
               {HERO_RELEASE.artistLast}
             </span>
-          </h1>
+          </a>
         </motion.header>
 
         <main>
-          {/* 2. Interactive Fanned 3-Card Cobalt Hero Banner (Vortigra) */}
+          {/* 2. Interactive Hero Banner (Full-bleed proportional on mobile, Fanned 3-Card Cobalt on sm+) */}
           <section
             ref={heroSectionRef}
             aria-label="Out Of The Blue single release"
-            className="relative w-full overflow-x-clip py-2 sm:py-3"
+            className="relative w-full overflow-x-clip py-0 sm:py-3"
           >
-            {/* Left Tilted Wing Card */}
+            {/* Left & Right Tilted Wing Cards (Desktop / Tablet only) */}
             <HeroWingCard
               side="left"
               heroReady={heroReady}
@@ -620,7 +633,6 @@ export function Home() {
               onSelect={handleStageToggle}
             />
 
-            {/* Right Tilted Wing Card */}
             <HeroWingCard
               side="right"
               heroReady={heroReady}
@@ -630,7 +642,7 @@ export function Home() {
               onSelect={handleStageToggle}
             />
 
-            {/* Center Main Interactive Cobalt Card (exact 5/7 = 71.43% width proportion) */}
+            {/* Center Main Interactive Card */}
             <motion.div
               ref={heroCardRef}
               initial={{ opacity: 0, scale: 0.96 }}
@@ -640,9 +652,8 @@ export function Home() {
                   : { opacity: 0, scale: 0.96 }
               }
               transition={{ duration: 0.55, ease: EXPO_OUT }}
-              className="relative z-20 mx-auto w-[71.43%] rounded-[1.3vw] border-b-[3px] sm:border-b-[4px] border-ink bg-cobalt pt-[1.1vw] px-[1.1vw] pb-0 shadow-[0_24px_64px_rgba(0,0,0,0.88)]"
+              className="relative z-20 w-full bg-transparent p-0 sm:mx-auto sm:w-[71.43%] sm:rounded-[1.3vw] sm:border-b-[3px] md:border-b-[4px] sm:border-ink sm:bg-cobalt sm:pt-[1.1vw] sm:px-[1.1vw] sm:pb-0 sm:shadow-[0_24px_64px_rgba(0,0,0,0.88)]"
             >
-              {/* Inner Media Stage */}
               {/* Inner Media Stage */}
               <div
                 role="button"
@@ -651,7 +662,7 @@ export function Home() {
                 aria-label="Toggle Out Of The Blue streaming platforms"
                 onClick={handleStageToggle}
                 onKeyDown={handleStageKeyDown}
-                className="relative aspect-[16/10.3] w-full cursor-pointer overflow-hidden rounded-[1vw] bg-[#0a0c16] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="relative aspect-[4/3.6] sm:aspect-[16/10.3] w-full cursor-pointer overflow-hidden rounded-none sm:rounded-[1vw] bg-[#0a0c16] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 {!heroMissing ? (
                   <motion.img
@@ -692,12 +703,12 @@ export function Home() {
                     >
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/30"
+                        className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45 sm:to-black/30"
                       />
 
-                      {/* Top-center single title — per-word masked lift */}
-                      <div className="absolute inset-x-0 top-[6.5%] flex justify-center px-3 sm:px-4">
-                        <h2 className="font-vortigra flex flex-wrap justify-center gap-x-[0.28em] text-center text-[clamp(0.95rem,2.66vw,3.8rem)] font-normal uppercase tracking-wide text-ink leading-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+                      {/* Single Title: bottom-left on mobile, top-center on sm+ */}
+                      <div className="absolute bottom-3.5 left-4 sm:inset-x-0 sm:bottom-auto sm:left-auto sm:top-[6.5%] flex justify-start sm:justify-center sm:px-4">
+                        <h2 className="font-vortigra flex flex-wrap justify-start sm:justify-center gap-x-[0.26em] text-left sm:text-center text-[clamp(1.2rem,5.4vw,1.8rem)] sm:text-[clamp(0.95rem,2.66vw,3.8rem)] font-normal uppercase tracking-wide text-ink leading-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
                           {HERO_RELEASE.title.split(' ').map((word, idx) => (
                             <span
                               key={`${word}-${idx}`}
@@ -721,9 +732,9 @@ export function Home() {
                         </h2>
                       </div>
 
-                      {/* Bottom-center release tag — masked lift */}
-                      <div className="absolute inset-x-0 bottom-[5.5%] flex justify-center px-3 sm:px-4">
-                        <p className="font-vortigra overflow-hidden py-[0.06em] text-center text-[clamp(0.75rem,1.92vw,2.75rem)] font-normal text-ink leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+                      {/* Release Tag: bottom-right on mobile, bottom-center on sm+ */}
+                      <div className="absolute bottom-3.5 right-4 sm:inset-x-0 sm:right-auto sm:bottom-[5.5%] flex justify-end sm:justify-center sm:px-4">
+                        <p className="font-vortigra overflow-hidden py-[0.06em] text-right sm:text-center text-[clamp(1rem,4.5vw,1.4rem)] sm:text-[clamp(0.75rem,1.92vw,2.75rem)] font-normal text-ink leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
                           <motion.span
                             initial={{ y: '110%', opacity: 0 }}
                             animate={{ y: '0%', opacity: 1 }}
@@ -749,9 +760,8 @@ export function Home() {
                       transition={{ duration: 0.35, ease: EXPO_OUT }}
                       className="absolute inset-0"
                     >
-                      <div className="relative z-10 flex flex-col items-start p-[4.5%]">
-                        {/* AVAILABLE ON — per-word masked lift */}
-                        <h2 className="font-vortigra mb-[3%] flex flex-wrap gap-x-[0.26em] text-[clamp(0.95rem,2.75vw,3.9rem)] font-normal uppercase tracking-wide text-ink leading-none">
+                      <div className="relative z-10 flex flex-col items-start p-6 sm:p-[4.5%]">
+                        <h2 className="font-vortigra mb-4 sm:mb-[3%] flex flex-wrap gap-x-[0.26em] text-2xl sm:text-[clamp(0.95rem,2.75vw,3.9rem)] font-normal uppercase tracking-wide text-ink leading-none">
                           {HERO_RELEASE.availableHeading
                             .split(' ')
                             .map((word, idx) => (
@@ -776,13 +786,14 @@ export function Home() {
                             ))}
                         </h2>
 
-                        {/* Staggered streaming links — masked lift */}
-                        <ul className="flex flex-col gap-[0.55vw]">
+                        <ul className="flex flex-col gap-2 sm:gap-[0.55vw]">
                           {STREAMING_LINKS.map((platform, idx) => (
                             <li
                               key={platform.id}
                               className={
-                                platform.indented ? 'pl-[3.2vw]' : 'pl-[0.8vw]'
+                                platform.indented
+                                  ? 'pl-8 sm:pl-[3.2vw]'
+                                  : 'pl-1.5 sm:pl-[0.8vw]'
                               }
                             >
                               <span className="inline-block overflow-hidden align-bottom">
@@ -800,7 +811,7 @@ export function Home() {
                                     delay: 0.1 + idx * 0.045,
                                     ease: EXPO_OUT,
                                   }}
-                                  className="font-vortigra inline-block text-[clamp(0.75rem,1.8vw,2.6rem)] leading-[1.2] text-ink underline-offset-4 transition-opacity hover:underline hover:opacity-75 focus-visible:underline focus-visible:outline-none"
+                                  className="font-vortigra inline-block text-xl sm:text-[clamp(0.75rem,1.8vw,2.6rem)] leading-[1.2] text-ink underline-offset-4 transition-opacity hover:underline hover:opacity-75 focus-visible:underline focus-visible:outline-none"
                                 >
                                   {platform.label}
                                 </motion.a>
@@ -813,7 +824,7 @@ export function Home() {
                   )}
                 </AnimatePresence>
 
-                {/* Bottom-Right Waveform Audio Trigger */}
+                {/* Waveform Audio Trigger: top-right on mobile, bottom-right on sm+ */}
                 <button
                   type="button"
                   onClick={handleWaveformClick}
@@ -824,7 +835,7 @@ export function Home() {
                       : 'Play Out Of The Blue audio snippet'
                   }
                   aria-pressed={isPlaying}
-                  className={`absolute right-[2.2%] bottom-[3.8%] z-20 flex items-center justify-center rounded-lg p-[0.4vw] text-ink transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  className={`absolute top-3.5 right-3.5 sm:top-auto sm:right-[2.2%] sm:bottom-[3.8%] z-20 flex items-center justify-center rounded-lg p-1.5 sm:p-[0.4vw] text-ink transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                     isPlaying
                       ? 'bg-cobalt/65 ring-1 ring-ink/80 shadow-[0_0_16px_rgba(4,72,173,0.8)]'
                       : 'hover:opacity-80'
@@ -832,13 +843,13 @@ export function Home() {
                 >
                   <WaveformIcon
                     active={isPlaying}
-                    className="h-[clamp(1rem,2.6vw,3.6rem)] w-[clamp(1.35rem,3.5vw,4.8rem)]"
+                    className="h-6 w-8 sm:h-[clamp(1rem,2.6vw,3.6rem)] sm:w-[clamp(1.35rem,3.5vw,4.8rem)]"
                   />
                 </button>
               </div>
 
-              {/* Cobalt Blue Bottom Bar */}
-              <div className="flex items-center justify-between py-[1.05vw] px-[0.6vw] font-vortigra text-[clamp(0.85rem,2.3vw,3.3rem)] leading-none text-ink select-none">
+              {/* Cobalt Blue Bottom Bar (sm+ only) */}
+              <div className="hidden sm:flex items-center justify-between py-[1.05vw] px-[0.6vw] font-vortigra text-[clamp(0.85rem,2.3vw,3.3rem)] leading-none text-ink select-none">
                 <span>roberto</span>
                 <span>vaquero</span>
               </div>
@@ -846,23 +857,141 @@ export function Home() {
           </section>
 
           {/* 3. First Three-Starburst Divider */}
-          <StarburstDivider className="mt-8 sm:mt-10 md:mt-12" />
+          <StarburstDivider className="mt-6 sm:mt-10 md:mt-12" />
 
-          {/* 3b. Split Editorial Artist Statement Section — Per-Word Masked Lift + Subtle Parallax */}
+          {/* 3b. Editorial Artist Statement — Centered on mobile, Split 2-col on sm+ */}
           <motion.section
             ref={statementRef}
             aria-label="Artist statement"
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            className="relative w-full pt-16 pb-28 sm:pt-24 sm:pb-40 md:pt-32 md:pb-52 lg:pt-40 lg:pb-64"
+            className="relative w-full pt-10 pb-14 sm:pt-24 sm:pb-40 md:pt-32 md:pb-52 lg:pt-40 lg:pb-64"
           >
-            <div className="relative grid w-full grid-cols-2 items-center gap-6 px-[4%] sm:gap-10">
-              {/* Center Starburst anchored at the exact 6-ray orbital intersection */}
+            <div className="relative flex flex-col items-center px-[6%] sm:block sm:px-[4%]">
+              {/* Mobile Centered Copy */}
+              <motion.div
+                style={{ y: statementLeftY }}
+                className="flex flex-col items-center text-center font-vortigra text-[clamp(1.65rem,7.4vw,2.5rem)] leading-[1.16] tracking-[-0.01em] text-ink sm:hidden"
+              >
+                {mobileStatementLines.map((words, lineIdx) => (
+                  <p
+                    key={`mobile-${lineIdx}`}
+                    className="flex flex-wrap justify-center gap-x-[0.26em]"
+                  >
+                    {words.map((item, wordIdx) => {
+                      const delay = runningMobileIdx++ * 0.05;
+                      return (
+                        <span
+                          key={`mobile-${lineIdx}-${wordIdx}`}
+                          className="inline-block overflow-hidden align-bottom"
+                        >
+                          <motion.span
+                            variants={{
+                              hidden: { y: '105%', opacity: 0 },
+                              visible: {
+                                y: '0%',
+                                opacity: 1,
+                                transition: { duration: 0.55, delay, ease: EXPO_OUT },
+                              },
+                            }}
+                            className={`inline-block ${
+                              item.highlighted ? 'text-accent' : ''
+                            }`}
+                          >
+                            {item.word}
+                          </motion.span>
+                        </span>
+                      );
+                    })}
+                  </p>
+                ))}
+              </motion.div>
+
+              {/* Desktop Split 2-Column Copy */}
+              <div className="hidden sm:grid w-full grid-cols-2 items-center gap-10">
+                <motion.div
+                  style={{ y: statementLeftY }}
+                  className="text-left font-vortigra text-[clamp(1.45rem,5.6vw,5.4rem)] leading-[1.14] tracking-[-0.01em] text-ink"
+                >
+                  {leftStatementLines.map((words, lineIdx) => (
+                    <p
+                      key={`left-${lineIdx}`}
+                      className="flex flex-wrap justify-start gap-x-[0.26em]"
+                    >
+                      {words.map((item, wordIdx) => {
+                        const delay = runningLeftIdx++ * 0.05;
+                        return (
+                          <span
+                            key={`left-${lineIdx}-${wordIdx}`}
+                            className="inline-block overflow-hidden align-bottom"
+                          >
+                            <motion.span
+                              variants={{
+                                hidden: { y: '105%', opacity: 0 },
+                                visible: {
+                                  y: '0%',
+                                  opacity: 1,
+                                  transition: { duration: 0.55, delay, ease: EXPO_OUT },
+                                },
+                              }}
+                              className={`inline-block ${
+                                item.highlighted ? 'text-accent' : ''
+                              }`}
+                            >
+                              {item.word}
+                            </motion.span>
+                          </span>
+                        );
+                      })}
+                    </p>
+                  ))}
+                </motion.div>
+
+                <motion.div
+                  style={{ y: statementRightY }}
+                  className="text-right font-vortigra text-[clamp(1.45rem,5.6vw,5.4rem)] leading-[1.14] tracking-[-0.01em] text-ink"
+                >
+                  {rightStatementLines.map((words, lineIdx) => (
+                    <p
+                      key={`right-${lineIdx}`}
+                      className="flex flex-wrap justify-end gap-x-[0.26em]"
+                    >
+                      {words.map((item, wordIdx) => {
+                        const delay = runningRightIdx++ * 0.05;
+                        return (
+                          <span
+                            key={`right-${lineIdx}-${wordIdx}`}
+                            className="inline-block overflow-hidden align-bottom"
+                          >
+                            <motion.span
+                              variants={{
+                                hidden: { y: '105%', opacity: 0 },
+                                visible: {
+                                  y: '0%',
+                                  opacity: 1,
+                                  transition: { duration: 0.55, delay, ease: EXPO_OUT },
+                                },
+                              }}
+                              className={`inline-block ${
+                                item.highlighted ? 'text-accent' : ''
+                              }`}
+                            >
+                              {item.word}
+                            </motion.span>
+                          </span>
+                        );
+                      })}
+                    </p>
+                  ))}
+                </motion.div>
+              </div>
+
+              {/* Center Starburst: below copy on mobile, dead center on sm+ */}
               <div
                 ref={starburstRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-[50.5%] top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                className="pointer-events-none mt-9 sm:mt-0 sm:absolute sm:left-[50.5%] sm:top-1/2 z-10 sm:-translate-x-1/2 sm:-translate-y-1/2"
               >
                 <motion.div
                   style={{ rotate: statementStarRotate }}
@@ -875,97 +1004,19 @@ export function Home() {
                     },
                   }}
                 >
-                  <StarburstIcon className="h-[clamp(1.25rem,4.3vw,3.4rem)] w-[clamp(1.25rem,4.3vw,3.4rem)] text-ink" />
+                  <StarburstIcon className="h-7 w-7 sm:h-[clamp(1.25rem,4.3vw,3.4rem)] sm:w-[clamp(1.25rem,4.3vw,3.4rem)] text-ink" />
                 </motion.div>
               </div>
-
-              {/* Left block: "bring honest / stories" */}
-              <motion.div
-                style={{ y: statementLeftY }}
-                className="text-left font-vortigra text-[clamp(1.45rem,5.6vw,5.4rem)] leading-[1.14] tracking-[-0.01em] text-ink"
-              >
-                {leftStatementLines.map((words, lineIdx) => (
-                  <p
-                    key={`left-${lineIdx}`}
-                    className="flex flex-wrap justify-start gap-x-[0.26em]"
-                  >
-                    {words.map((item, wordIdx) => {
-                      const delay = runningLeftIdx++ * 0.05;
-                      return (
-                        <span
-                          key={`left-${lineIdx}-${wordIdx}`}
-                          className="inline-block overflow-hidden align-bottom"
-                        >
-                          <motion.span
-                            variants={{
-                              hidden: { y: '105%', opacity: 0 },
-                              visible: {
-                                y: '0%',
-                                opacity: 1,
-                                transition: { duration: 0.55, delay, ease: EXPO_OUT },
-                              },
-                            }}
-                            className={`inline-block ${
-                              item.highlighted ? 'text-accent' : ''
-                            }`}
-                          >
-                            {item.word}
-                          </motion.span>
-                        </span>
-                      );
-                    })}
-                  </p>
-                ))}
-              </motion.div>
-
-              {/* Right block: "and real / emotion into / the world" */}
-              <motion.div
-                style={{ y: statementRightY }}
-                className="text-right font-vortigra text-[clamp(1.45rem,5.6vw,5.4rem)] leading-[1.14] tracking-[-0.01em] text-ink"
-              >
-                {rightStatementLines.map((words, lineIdx) => (
-                  <p
-                    key={`right-${lineIdx}`}
-                    className="flex flex-wrap justify-end gap-x-[0.26em]"
-                  >
-                    {words.map((item, wordIdx) => {
-                      const delay = runningRightIdx++ * 0.05;
-                      return (
-                        <span
-                          key={`right-${lineIdx}-${wordIdx}`}
-                          className="inline-block overflow-hidden align-bottom"
-                        >
-                          <motion.span
-                            variants={{
-                              hidden: { y: '105%', opacity: 0 },
-                              visible: {
-                                y: '0%',
-                                opacity: 1,
-                                transition: { duration: 0.55, delay, ease: EXPO_OUT },
-                              },
-                            }}
-                            className={`inline-block ${
-                              item.highlighted ? 'text-accent' : ''
-                            }`}
-                          >
-                            {item.word}
-                          </motion.span>
-                        </span>
-                      );
-                    })}
-                  </p>
-                ))}
-              </motion.div>
             </div>
           </motion.section>
 
-          {/* 4. Editorial 3x3 Contact Sheet Gallery — Organic Amp-Flicker + Inner Image Parallax */}
+          {/* 4. Editorial Contact Sheet Gallery — 4x2 on mobile, 3x3 asymmetric on sm+ */}
           <section
             ref={galleryRef}
             aria-label="Editorial contact sheet gallery"
-            className="w-full"
+            className="w-full px-3 sm:px-0"
           >
-            <div className="grid w-full grid-cols-[1.12fr_1.12fr_0.56fr] sm:grid-cols-[1.2fr_1.2fr_0.48fr] gap-[2px] overflow-hidden bg-ink">
+            <div className="grid w-full grid-cols-2 sm:grid-cols-[1.2fr_1.2fr_0.48fr] gap-[2px] overflow-hidden rounded-lg sm:rounded-none bg-ink">
               {GALLERY_ITEMS.map((item, index) => (
                 <GalleryCell
                   key={item.id}
@@ -979,22 +1030,22 @@ export function Home() {
           </section>
 
           {/* 4b. Second Three-Starburst Divider */}
-          <StarburstDivider className="mt-4 sm:mt-6 md:mt-7" />
+          <StarburstDivider className="mt-5 sm:mt-6 md:mt-7" />
         </main>
 
-        {/* 5. Editorial Footer (Dafora) — Heavy Wordmark Reveal, Staircase Cascade + Parallax */}
+        {/* 5. Editorial Footer (Dafora) */}
         <motion.footer
           ref={footerRef}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
-          className="w-full pt-16 sm:pt-24 md:pt-32 lg:pt-40 pb-1 sm:pb-2"
+          className="w-full pt-12 sm:pt-24 md:pt-32 lg:pt-40 pb-2"
         >
           {/* Upper-Right Staircase Social Links + Small Cobalt Starburst */}
-          <div className="relative z-30 mb-6 sm:-mb-4 md:-mb-8 flex justify-end pr-4 sm:pr-10 md:pr-16">
+          <div className="relative z-30 mb-4 sm:-mb-4 md:-mb-8 flex justify-end pr-4 sm:pr-10 md:pr-16">
             <nav
               aria-label="Roberto Vaquero social links"
-              className="font-dafora relative inline-flex flex-col items-end gap-0.5 sm:gap-1 text-base sm:text-xl md:text-2xl"
+              className="font-dafora relative inline-flex flex-col items-end gap-0.5 sm:gap-1 text-sm sm:text-xl md:text-2xl"
             >
               <motion.div
                 aria-hidden="true"
@@ -1044,7 +1095,7 @@ export function Home() {
           <motion.div
             style={{ y: footerWordmarkY }}
             aria-label="Roberto Vaquero"
-            className="relative -ml-[0.02em] font-dafora text-[clamp(2.9rem,17vw,19rem)] leading-[0.82] tracking-tight text-ink select-none"
+            className="relative -ml-[0.02em] font-dafora text-[clamp(3.15rem,17vw,19rem)] leading-[0.82] tracking-tight text-ink select-none"
           >
             {/* Layer 1: Roberto */}
             <div className="relative z-0 overflow-hidden leading-[0.82]">
